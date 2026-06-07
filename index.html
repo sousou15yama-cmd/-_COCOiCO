@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COCOiCO — 今日どこ行く？を楽しく</title>
+<style>
+  :root{
+    --bg:#fff7f0;
+    --card:#ffffff;
+    --ink:#2b2320;
+    --sub:#8a7f78;
+    --line:#f0e3d8;
+    --accent:#ff6b35;
+    --accent2:#ff9f1c;
+    --green:#2ec4a6;
+    --pink:#ff5d8f;
+    --shadow:0 8px 24px rgba(160,90,40,.10);
+    --radius:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic UI",system-ui,sans-serif;
+    background:linear-gradient(180deg,#fff3e9 0%,#fff7f0 30%);
+    color:var(--ink);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:460px;margin:0 auto;padding:0 0 92px;position:relative;min-height:100vh;}
+
+  /* ===== Header ===== */
+  header.top{
+    position:sticky;top:0;z-index:30;
+    background:linear-gradient(135deg,var(--accent) 0%,var(--accent2) 100%);
+    color:#fff;padding:16px 18px 14px;
+    box-shadow:0 4px 16px rgba(255,107,53,.25);
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .logo{font-size:26px;font-weight:800;letter-spacing:.5px;line-height:1;}
+  .logo small{font-weight:700;}
+  .tag{font-size:11px;opacity:.95;margin-top:4px;}
+  .pts{margin-left:auto;text-align:right;font-size:11px;opacity:.95;}
+  .pts b{display:block;font-size:17px;font-weight:800;}
+
+  /* ===== Sections ===== */
+  main{padding:16px 14px 0;}
+  section{display:none;animation:fade .35s ease;}
+  section.active{display:block;}
+  @keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+  h2.title{font-size:19px;margin:4px 2px 4px;display:flex;align-items:center;gap:8px;}
+  p.lead{color:var(--sub);font-size:13px;margin:0 2px 16px;line-height:1.6;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;margin-bottom:14px;}
+
+  /* ===== Home hero / mode cards ===== */
+  .hero{
+    background:linear-gradient(135deg,#fff 0%,#fff5ee 100%);
+    border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:16px;box-shadow:var(--shadow);
+  }
+  .hero h1{font-size:21px;margin:0 0 6px;line-height:1.4;}
+  .hero p{font-size:13px;color:var(--sub);margin:0;line-height:1.7;}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+  .mode{
+    border:none;cursor:pointer;text-align:left;border-radius:var(--radius);padding:16px 14px;color:#fff;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;transition:transform .12s;
+  }
+  .mode:active{transform:scale(.97);}
+  .mode .ico{font-size:30px;display:block;margin-bottom:6px;}
+  .mode b{font-size:16px;display:block;}
+  .mode span{font-size:11px;opacity:.95;display:block;margin-top:3px;line-height:1.4;}
+  .m-strict{background:linear-gradient(135deg,#ff6b35,#ff4d6d);}
+  .m-roulette{background:linear-gradient(135deg,#2ec4a6,#1a9bd7);}
+  .m-quiz{background:linear-gradient(135deg,#9b5de5,#ff5d8f);}
+  .m-cafe{background:linear-gradient(135deg,#8d6e63,#c9a36a);}
+  .quick{display:flex;gap:10px;flex-wrap:wrap;}
+  .quick button{flex:1;min-width:120px;border:1px dashed var(--accent);background:#fff;color:var(--accent);
+    border-radius:14px;padding:12px;font-weight:700;font-size:13px;cursor:pointer;}
+  .quick button:active{background:#fff1e9;}
+
+  /* ===== Chips / choices ===== */
+  .qwrap{margin-bottom:6px;}
+  .qlabel{font-size:14px;font-weight:700;margin:2px 2px 10px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:9px 14px;font-size:13px;
+    cursor:pointer;color:var(--ink);transition:all .12s;user-select:none;
+  }
+  .chip:active{transform:scale(.95);}
+  .chip.sel{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700;box-shadow:0 4px 12px rgba(255,107,53,.3);}
+
+  .btn{
+    display:block;width:100%;border:none;border-radius:14px;padding:15px;font-size:15px;font-weight:800;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer;box-shadow:var(--shadow);
+    margin-top:6px;transition:transform .1s,opacity .2s;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn.ghost{background:#fff;color:var(--accent);border:1.5px solid var(--accent);box-shadow:none;}
+  .btn.sm{padding:11px;font-size:13px;}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+
+  /* ===== Chat (strict mode) ===== */
+  #chatLog{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;}
+  .bubble{max-width:82%;padding:11px 14px;border-radius:16px;font-size:13.5px;line-height:1.6;animation:pop .3s ease;}
+  @keyframes pop{from{opacity:0;transform:translateY(6px) scale(.96);}to{opacity:1;transform:none;}}
+  .bot{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;box-shadow:var(--shadow);}
+  .bot .who{font-size:11px;color:var(--accent);font-weight:800;margin-bottom:3px;display:flex;align-items:center;gap:5px;}
+  .me{align-self:flex-end;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-bottom-right-radius:4px;}
+  .progress{height:6px;background:var(--line);border-radius:999px;overflow:hidden;margin:0 2px 14px;}
+  .progress>i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .4s;}
+
+  /* ===== Restaurant card ===== */
+  .resto{border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:12px;background:#fff;box-shadow:var(--shadow);}
+  .resto .rtop{display:flex;align-items:flex-start;gap:10px;}
+  .resto .emoji{font-size:30px;flex:0 0 auto;}
+  .resto h3{margin:0;font-size:16px;}
+  .resto .meta{font-size:11.5px;color:var(--sub);margin-top:2px;}
+  .badge{display:inline-block;font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;margin:6px 4px 0 0;}
+  .b-niche{background:#fff0e6;color:#d2691e;}
+  .b-yum{background:#e8faf5;color:#1a9b82;}
+  .b-mood{background:#f0ecff;color:#7b54d6;}
+  .b-new{background:linear-gradient(135deg,#ff5d8f,#ff9f1c);color:#fff;}
+  .score{margin-left:auto;text-align:center;flex:0 0 auto;}
+  .score b{font-size:20px;color:var(--accent);font-weight:800;display:block;line-height:1;}
+  .score small{font-size:9px;color:var(--sub);}
+  .point{font-size:13px;line-height:1.6;margin:10px 0 0;background:#fffaf5;border-left:3px solid var(--accent2);padding:8px 11px;border-radius:0 10px 10px 0;}
+  .links{display:flex;gap:8px;margin-top:11px;}
+  .links a{flex:1;text-align:center;text-decoration:none;font-size:12.5px;font-weight:700;padding:11px;border-radius:12px;}
+  .l-hp{background:#e60044;color:#fff;}
+  .l-tb{background:#fff;color:#ff8c00;border:1.5px solid #ffcf9e;}
+
+  /* ===== Roulette ===== */
+  .wheelwrap{position:relative;width:280px;height:280px;margin:8px auto 18px;}
+  .pointer{position:absolute;top:-6px;left:50%;transform:translateX(-50%);z-index:5;font-size:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2));}
+  #wheel{width:100%;height:100%;border-radius:50%;border:8px solid #fff;box-shadow:0 10px 30px rgba(0,0,0,.18),inset 0 0 0 4px #ffd9a8;
+    transition:transform 4.4s cubic-bezier(.12,.66,.06,1);}
+  .wheel-hub{position:absolute;top:50%;left:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;
+    background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:24px;z-index:4;}
+
+  /* ===== Register form ===== */
+  .field{margin-bottom:14px;}
+  .field label{font-size:13px;font-weight:700;display:block;margin-bottom:7px;}
+  .field input,.field textarea,.field select{
+    width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:14px;font-family:inherit;background:#fff;color:var(--ink);
+  }
+  .field textarea{resize:vertical;min-height:64px;}
+  .field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--accent);}
+  .mini{font-size:11px;color:var(--sub);margin:-3px 2px 0;}
+
+  /* ===== Quiz ===== */
+  .qcard{text-align:center;}
+  .qnum{font-size:12px;color:var(--accent);font-weight:800;letter-spacing:1px;}
+  .qtext{font-size:17px;font-weight:700;margin:10px 4px 18px;line-height:1.6;}
+  .qopts{display:flex;flex-direction:column;gap:10px;}
+  .qopt{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;font-size:14px;cursor:pointer;text-align:left;transition:all .15s;font-weight:600;color:var(--ink);}
+  .qopt:active{transform:scale(.98);}
+  .qopt.correct{background:#e8faf5;border-color:var(--green);color:#138a72;}
+  .qopt.wrong{background:#ffeef0;border-color:var(--pink);color:#c2255c;}
+  .qopt:disabled{cursor:default;}
+  .explain{margin-top:16px;text-align:left;background:#fffaf5;border-radius:14px;padding:14px;font-size:13px;line-height:1.7;animation:fade .3s;}
+  .titlebar{display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#9b5de5,#ff5d8f);color:#fff;border-radius:16px;padding:13px 15px;margin-bottom:14px;}
+  .titlebar .crown{font-size:26px;}
+  .titlebar b{font-size:16px;}
+  .titlebar small{display:block;font-size:11px;opacity:.9;}
+
+  /* ===== Cafe tags ===== */
+  .seg{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;}
+
+  /* ===== Bottom nav ===== */
+  nav.bottom{
+    position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:460px;z-index:40;
+    background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    display:flex;padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+  }
+  nav.bottom button{flex:1;border:none;background:none;cursor:pointer;color:var(--sub);font-size:10px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;transition:color .15s;}
+  nav.bottom button .ni{font-size:21px;line-height:1;}
+  nav.bottom button.on{color:var(--accent);}
+
+  /* ===== Toast & confetti ===== */
+  #toast{position:fixed;bottom:96px;left:50%;transform:translateX(-50%) translateY(20px);z-index:60;
+    background:var(--ink);color:#fff;padding:12px 20px;border-radius:999px;font-size:13px;font-weight:700;
+    opacity:0;pointer-events:none;transition:all .3s;box-shadow:0 8px 24px rgba(0,0,0,.25);max-width:90%;text-align:center;}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  #celebrate{position:fixed;inset:0;z-index:70;pointer-events:none;display:none;}
+  #celebrate.show{display:block;}
+  .praise{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.4);z-index:71;text-align:center;
+    background:#fff;border-radius:24px;padding:26px 30px;box-shadow:0 20px 60px rgba(0,0,0,.3);opacity:0;
+    transition:all .45s cubic-bezier(.2,1.3,.4,1);pointer-events:none;max-width:300px;}
+  .praise.show{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto;}
+  .praise .big{font-size:48px;}
+  .praise h3{margin:6px 0 4px;font-size:20px;color:var(--accent);}
+  .praise p{margin:0 0 14px;font-size:13px;color:var(--sub);line-height:1.6;}
+  .confetti{position:absolute;width:10px;height:14px;top:-20px;border-radius:2px;animation:fall linear forwards;}
+  @keyframes fall{to{transform:translateY(108vh) rotate(720deg);opacity:.9;}}
+
+  .empty{text-align:center;color:var(--sub);font-size:13px;padding:30px 10px;line-height:1.7;}
+  .note{font-size:10.5px;color:var(--sub);text-align:center;margin:18px 6px 4px;line-height:1.6;}
+  .pillrow{display:flex;gap:8px;margin-bottom:14px;}
+  .pill{flex:1;text-align:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 6px;box-shadow:var(--shadow);}
+  .pill b{display:block;font-size:18px;color:var(--accent);}
+  .pill small{font-size:10px;color:var(--sub);}
+  a.reset{display:block;text-align:center;color:var(--sub);font-size:11px;margin-top:10px;text-decoration:underline;cursor:pointer;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div>
+        <div class="logo">COCO<small>i</small>CO</div>
+        <div class="tag">🍴 大学前のうまい店、見つけにいこ。</div>
+      </div>
+      <div class="pts">
+        <span>ココポイント</span>
+        <b id="ptDisplay">0</b>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ========== HOME ========== -->
+    <section id="home" class="active">
+      <div class="hero">
+        <h1>今日、どこ行く？🤔</h1>
+        <p>「もう何でもいいとは言わせない。」<br>シチュエーションを選ぶだけで、大学生がガチで推す近所の名店に出会えます。</p>
+      </div>
+      <div class="modes">
+        <button class="mode m-strict" onclick="go('strict')">
+          <span class="ico">🎯</span><b>厳選モード</b>
+          <span>デート・打ち上げetc.<br>外せない時はAIと相談</span>
+        </button>
+        <button class="mode m-roulette" onclick="go('roulette')">
+          <span class="ico">🎰</span><b>探索モード</b>
+          <span>知らない店を開拓！<br>ルーレットでお任せ</span>
+        </button>
+        <button class="mode m-quiz" onclick="go('quiz')">
+          <span class="ico">🧠</span><b>町のご飯屋クイズ</b>
+          <span>解いて〇〇マスターに<br>新しい店とも出会える</span>
+        </button>
+        <button class="mode m-cafe" onclick="go('cafe')">
+          <span class="ico">☕</span><b>隠れ家喫茶店</b>
+          <span>地図に載らない名店<br>読書・長居OKを厳選</span>
+        </button>
+      </div>
+      <div class="quick">
+        <button onclick="go('register')">➕ 知らない店を登録して褒められる</button>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <div class="pillrow" style="margin-bottom:0;">
+          <div class="pill"><b id="statRegister">0</b><small>登録した店</small></div>
+          <div class="pill"><b id="statQuiz">0</b><small>クイズ正解</small></div>
+          <div class="pill"><b id="statTitle" style="font-size:13px;">ー</b><small>称号</small></div>
+        </div>
+      </div>
+      <p class="note">※ 掲載店舗は食べログの掲載項目を模したサンプルデータです。各店から食べログ／ホットペッパー検索へ遷移できます。</p>
+    </section>
+
+    <!-- ========== STRICT (chatbot) ========== -->
+    <section id="strict">
+      <h2 class="title">🎯 厳選モード</h2>
+      <p class="lead">外したくない店選びを、AIココ助があなたとの対話で厳密に絞り込みます。タップで答えてね。</p>
+      <div class="progress"><i id="chatBar"></i></div>
+      <div id="chatLog"></div>
+      <div id="chatChoices"></div>
+      <div id="chatResult"></div>
+    </section>
+
+    <!-- ========== ROULETTE ========== -->
+    <section id="roulette">
+      <h2 class="title">🎰 探索モード</h2>
+      <p class="lead">「ちょっと知らない店、開拓しよ」な気分のあなたへ。ルーレットを回して未知の名店に出会おう。</p>
+      <div class="card">
+        <div class="qwrap" style="margin-bottom:14px;">
+          <div class="qlabel">どんな冒険にする？</div>
+          <div class="chips" id="rouletteFilter">
+            <div class="chip sel" data-r="all">🌍 全部から</div>
+            <div class="chip" data-r="秘境">🗺️ 秘境だけ（誰も知らない）</div>
+            <div class="chip" data-r="中堅">🏘️ 中堅（知る人ぞ知る）</div>
+          </div>
+        </div>
+        <div class="wheelwrap">
+          <div class="pointer">🔻</div>
+          <canvas id="wheel" width="280" height="280"></canvas>
+          <div class="wheel-hub">🍜</div>
+        </div>
+        <button class="btn" id="spinBtn" onclick="spin()">🎲 ルーレットを回す！</button>
+      </div>
+      <div id="rouletteResult"></div>
+    </section>
+
+    <!-- ========== REGISTER ========== -->
+    <section id="register">
+      <h2 class="title">➕ オススメの店を登録</h2>
+      <p class="lead">あなたの「実際に行ってよかった店」を登録しよう。誰もまだ知らない店なら…サプライズがあるかも？✨</p>
+      <div class="card">
+        <div class="field">
+          <label>店名 <span style="color:var(--accent)">*</span></label>
+          <input id="regName" type="text" placeholder="例）まかない食堂 こめ太郎" maxlength="40">
+        </div>
+        <div class="field">
+          <label>ジャンル / 気分</label>
+          <div class="chips" id="regMood"></div>
+        </div>
+        <div class="field">
+          <label>大学からの距離（徒歩）</label>
+          <select id="regDist">
+            <option value="2">徒歩2分（目の前）</option>
+            <option value="5" selected>徒歩5分</option>
+            <option value="8">徒歩8分</option>
+            <option value="12">徒歩12分</option>
+            <option value="18">徒歩18分（ちょい遠征）</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>予算の目安</label>
+          <div class="chips" id="regPrice"></div>
+        </div>
+        <div class="field">
+          <label>ニッチ度（知名度）</label>
+          <div class="chips" id="regNiche"></div>
+        </div>
+        <div class="field">
+          <label>おすすめポイント <span style="color:var(--accent)">*</span></label>
+          <textarea id="regPoint" placeholder="例）夜だけ出る裏メニューの油そばが神。学割で大盛り無料！" maxlength="120"></textarea>
+        </div>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:14px;">
+          <input id="regCafe" type="checkbox" style="width:auto;"> 隠れ家喫茶店として登録する
+        </label>
+        <button class="btn" onclick="submitRegister()">この店を登録する 🚀</button>
+      </div>
+    </section>
+
+    <!-- ========== QUIZ ========== -->
+    <section id="quiz">
+      <h2 class="title">🧠 町のご飯屋クイズ</h2>
+      <div class="titlebar">
+        <span class="crown">👑</span>
+        <div>
+          <b id="quizTitle">グルメ見習い</b>
+          <small><span id="quizCorrect">0</span>問正解 / 称号まであと<span id="quizNext">3</span>問</small>
+        </div>
+      </div>
+      <div class="card qcard" id="quizCard"></div>
+    </section>
+
+    <!-- ========== CAFE ========== -->
+    <section id="cafe">
+      <h2 class="title">☕ 隠れ家喫茶店リスト</h2>
+      <p class="lead">Googleマップや食べログに載っていない、知る人ぞ知る空間。静かに本と向き合いたい大学生のための専用ページです。</p>
+      <div class="qlabel" style="margin-left:2px;">タグでしぼり込む</div>
+      <div class="seg" id="cafeTags"></div>
+      <div id="cafeList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom">
+    <button data-nav="home" class="on" onclick="go('home')"><span class="ni">🏠</span>ホーム</button>
+    <button data-nav="strict" onclick="go('strict')"><span class="ni">🎯</span>厳選</button>
+    <button data-nav="roulette" onclick="go('roulette')"><span class="ni">🎰</span>探索</button>
+    <button data-nav="quiz" onclick="go('quiz')"><span class="ni">🧠</span>クイズ</button>
+    <button data-nav="cafe" onclick="go('cafe')"><span class="ni">☕</span>喫茶店</button>
+  </nav>
+</div>
+
+<div id="toast"></div>
+<div id="celebrate"></div>
+
+<script>
+/* =========================================================
+   COCOiCO — 大学前の飲食店レコメンドアプリ
+   HTML/CSS/JS 単一ファイル / ファイルから直接開けます
+   設計シート「課題曲テーマ設計シート」準拠
+   ========================================================= */
+
+/* ---------- 条件マスタ（設計シート 7. に準拠） ---------- */
+const OPT = {
+  people:["1人","2人","3〜4人","5人以上"],
+  companion:["ひとりで","気の置けない友人","気の置ける友人","恋人","好きな人","先輩","後輩","ゼミ・サークルの団体"],
+  time:["モーニング","ランチ","カフェタイム","ディナー","深夜","終電逃し後"],
+  price:["1000円未満","1000〜2000円","2000〜3000円","3000〜5000円","5000円以上"],
+  reserve:["予約必須","予約可能","予約してもしなくてもいい","予約不可"],
+  smoke:["完全禁煙","分煙","禁煙より","喫煙より","喫煙可"],
+  mood:["和食","洋食","中華","アジア系","その他海外料理","がっつり・こってり","あっさり・ヘルシー","軽食・甘いもの"],
+  niche:["定番","中堅","秘境"],
+  yum:["圧倒的美味","コスパ重視","中毒性あり"],
+  owner:["フレンドリー","適度な距離感","完全無干渉"],
+  atmos:["ワイワイ・ガヤガヤ","おしゃれ・洗練","静か・落ち着き","ディープ・レトロ"],
+  break:["昼休み","空きコマ","放課後・全休"]
+};
+
+/* ---------- サンプル店舗データ（食べログ掲載項目を模したもの） ----------
+   ※実在店舗に架空の属性を付けないよう、店名はすべてサンプル名です。 */
+const SEED = [
+  {emoji:"🍜",name:"まかない食堂 こめ太郎",mood:["和食","がっつり・こってり"],dist:3,price:"1000円未満",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"定番",yum:["コスパ重視","中毒性あり"],owner:"フレンドリー",
+   atmos:["ワイワイ・ガヤガヤ"],people:["1人","2人","3〜4人"],companion:["ひとりで","気の置けない友人","後輩"],
+   time:["ランチ","ディナー"],brk:["昼休み","空きコマ"],
+   point:"学割で大盛り無料。チキン南蛮定食が500円台という大学生の聖地。とにかく腹を満たしたい日に。"},
+  {emoji:"🍝",name:"トラットリア・ボーノ",mood:["洋食","西洋系"],dist:7,price:"2000〜3000円",
+   reserve:"予約可能",smoke:"完全禁煙",niche:"中堅",yum:["圧倒的美味"],owner:"適度な距離感",
+   atmos:["おしゃれ・洗練"],people:["2人"],companion:["恋人","好きな人"],
+   time:["ディナー"],brk:["放課後・全休"],
+   point:"間接照明の効いた隠れ家イタリアン。デートで失敗したくない夜に。自家製生パスタが評判。"},
+  {emoji:"🥟",name:"町中華 龍王軒",mood:["中華","がっつり・こってり"],dist:5,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"分煙",niche:"定番",yum:["コスパ重視","中毒性あり"],owner:"フレンドリー",
+   atmos:["ディープ・レトロ"],people:["1人","2人","3〜4人"],companion:["気の置けない友人","先輩"],
+   time:["ランチ","ディナー","深夜"],brk:["昼休み","放課後・全休"],
+   point:"昭和から続く町中華。半チャンラーメンの破壊力。深夜まで開いてて飲んだ後の〆にも最強。"},
+  {emoji:"🍢",name:"おでん横丁 だしの",mood:["和食","あっさり・ヘルシー"],dist:9,price:"2000〜3000円",
+   reserve:"予約可能",smoke:"喫煙より",niche:"秘境",yum:["圧倒的美味"],owner:"フレンドリー",
+   atmos:["ディープ・レトロ"],people:["2人","3〜4人"],companion:["先輩","気の置ける友人"],
+   time:["ディナー","深夜"],brk:["放課後・全休"],
+   point:"路地裏の知る人ぞ知るおでん屋。大将の人柄に常連が集う。先輩に連れてってもらった感を演出できる。"},
+  {emoji:"🍛",name:"スパイス研究室 マサラ",mood:["アジア系","あっさり・ヘルシー"],dist:6,price:"1000〜2000円",
+   reserve:"予約してもしなくてもいい",smoke:"完全禁煙",niche:"中堅",yum:["中毒性あり"],owner:"適度な距離感",
+   atmos:["おしゃれ・洗練"],people:["1人","2人"],companion:["ひとりで","気の置けない友人"],
+   time:["ランチ","ディナー"],brk:["昼休み","空きコマ"],
+   point:"週替わりの本格スパイスカレー。ひとりランチでも居心地◎。汗かいて午後の授業をリセット。"},
+  {emoji:"🍖",name:"七輪焼肉 もくもく亭",mood:["和食","がっつり・こってり"],dist:11,price:"3000〜5000円",
+   reserve:"予約必須",smoke:"分煙",niche:"中堅",yum:["圧倒的美味"],owner:"フレンドリー",
+   atmos:["ワイワイ・ガヤガヤ"],people:["3〜4人","5人以上"],companion:["ゼミ・サークルの団体","気の置けない友人"],
+   time:["ディナー"],brk:["放課後・全休"],
+   point:"打ち上げの王道。コスパのいい食べ放題コースあり。大人数で予約して盛り上がるならここ。"},
+  {emoji:"🍣",name:"立ち寿司 まわらない",mood:["和食"],dist:8,price:"3000〜5000円",
+   reserve:"予約可能",smoke:"完全禁煙",niche:"秘境",yum:["圧倒的美味"],owner:"適度な距離感",
+   atmos:["静か・落ち着き"],people:["1人","2人"],companion:["恋人","先輩"],
+   time:["ディナー"],brk:["放課後・全休"],
+   point:"カウンター7席だけの立ち寿司。学生には背伸びだけど、ここぞの日に。ネタの鮮度がガチ。"},
+  {emoji:"🍔",name:"バーガースタンド GABU",mood:["洋食","がっつり・こってり"],dist:4,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"中堅",yum:["中毒性あり","コスパ重視"],owner:"フレンドリー",
+   atmos:["おしゃれ・洗練"],people:["1人","2人","3〜4人"],companion:["気の置けない友人","好きな人"],
+   time:["ランチ","カフェタイム","ディナー"],brk:["昼休み","空きコマ"],
+   point:"肉汁あふれるクラフトバーガー。テイクアウトして空きコマにキャンパスのベンチで食べるのが通。"},
+  {emoji:"🍲",name:"ひとり鍋 ぽかぽか亭",mood:["和食","あっさり・ヘルシー"],dist:10,price:"1000〜2000円",
+   reserve:"予約してもしなくてもいい",smoke:"完全禁煙",niche:"秘境",yum:["中毒性あり"],owner:"完全無干渉",
+   atmos:["静か・落ち着き"],people:["1人","2人"],companion:["ひとりで"],
+   time:["ランチ","ディナー","深夜"],brk:["空きコマ","放課後・全休"],
+   point:"一人用の小鍋がウリ。誰にも干渉されず黙々と食べたい日に。野菜たっぷりで罪悪感ゼロ。"},
+  {emoji:"🌮",name:"タコス酒場 アミーゴ",mood:["その他海外料理","がっつり・こってり"],dist:13,price:"2000〜3000円",
+   reserve:"予約可能",smoke:"喫煙より",niche:"秘境",yum:["中毒性あり"],owner:"フレンドリー",
+   atmos:["ワイワイ・ガヤガヤ"],people:["3〜4人","5人以上"],companion:["気の置けない友人","ゼミ・サークルの団体"],
+   time:["ディナー","深夜","終電逃し後"],brk:["放課後・全休"],
+   point:"陽気なメキシカン。終電逃した時の避難所。ノリで盛り上がりたいサークルの二次会に。"},
+  {emoji:"🍤",name:"天ぷら定食 さくさく庵",mood:["和食","がっつり・こってり"],dist:6,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"定番",yum:["コスパ重視"],owner:"適度な距離感",
+   atmos:["静か・落ち着き"],people:["1人","2人"],companion:["ひとりで","先輩","後輩"],
+   time:["ランチ"],brk:["昼休み"],
+   point:"揚げたて天丼が安い。回転が早いから昼休みのサクッと飯に最適。先輩との昼ごはんにも無難。"},
+  {emoji:"🍛",name:"欧風カレー 琥珀",mood:["洋食","がっつり・こってり"],dist:7,price:"1000〜2000円",
+   reserve:"予約してもしなくてもいい",smoke:"完全禁煙",niche:"中堅",yum:["圧倒的美味","中毒性あり"],owner:"完全無干渉",
+   atmos:["静か・落ち着き"],people:["1人","2人"],companion:["ひとりで","好きな人"],
+   time:["ランチ","カフェタイム","ディナー"],brk:["空きコマ"],
+   point:"2日煮込んだ濃厚ルー。BGMはジャズ、静かに過ごせる。読書しながらのひとり飯にもうってつけ。"},
+  {emoji:"🥘",name:"スンドゥブ専門 火花",mood:["アジア系","がっつり・こってり"],dist:5,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"定番",yum:["中毒性あり","コスパ重視"],owner:"フレンドリー",
+   atmos:["ワイワイ・ガヤガヤ"],people:["1人","2人","3〜4人"],companion:["気の置けない友人","後輩"],
+   time:["ランチ","ディナー"],brk:["昼休み","放課後・全休"],
+   point:"辛さ7段階のスンドゥブ。汗だくになりながら友達と挑戦するのが楽しい。ごはんおかわり自由。"},
+  {emoji:"🧆",name:"ケバブ屋台 イスタン",mood:["その他海外料理","がっつり・こってり"],dist:2,price:"1000円未満",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"中堅",yum:["コスパ重視","中毒性あり"],owner:"フレンドリー",
+   atmos:["ワイワイ・ガヤガヤ"],people:["1人","2人"],companion:["ひとりで","気の置けない友人"],
+   time:["ランチ","カフェタイム","深夜"],brk:["昼休み","空きコマ","放課後・全休"],
+   point:"大学門前の屋台。500円でボリューム満点のケバブサンド。歩きながら食べられて空きコマの味方。"},
+  {emoji:"🍰",name:"純喫茶 ことり",mood:["軽食・甘いもの"],dist:8,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"秘境",yum:["圧倒的美味"],owner:"完全無干渉",
+   atmos:["静か・落ち着き","ディープ・レトロ"],people:["1人","2人"],companion:["ひとりで","好きな人"],
+   time:["モーニング","カフェタイム"],brk:["空きコマ","放課後・全休"],
+   point:"昭和レトロな純喫茶。分厚いホットケーキと深煎り珈琲。長居しても怒られない。",
+   cafe:true,cafeTags:["読書向き","完全禁煙","長居しやすい","静か","レトロ"]},
+  {emoji:"📚",name:"本と珈琲 余白",mood:["軽食・甘いもの"],dist:12,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"秘境",yum:["圧倒的美味"],owner:"完全無干渉",
+   atmos:["静か・落ち着き"],people:["1人"],companion:["ひとりで"],
+   time:["モーニング","カフェタイム"],brk:["空きコマ","放課後・全休"],
+   point:"壁一面が本棚のブックカフェ。私語厳禁の集中席あり。レポートが捗りすぎる隠れ家。",
+   cafe:true,cafeTags:["読書向き","完全禁煙","長居しやすい","静か","電源あり","Wi-Fi"]},
+  {emoji:"☕",name:"喫茶 こもれび",mood:["軽食・甘いもの"],dist:15,price:"1000〜2000円",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"秘境",yum:["中毒性あり"],owner:"フレンドリー",
+   atmos:["静か・落ち着き","ディープ・レトロ"],people:["1人","2人"],companion:["ひとりで","気の置ける友人"],
+   time:["モーニング","カフェタイム","ランチ"],brk:["放課後・全休"],
+   point:"古民家を改装した一軒家カフェ。庭を眺めながらの自家製プリンが絶品。時間がゆっくり流れる。",
+   cafe:true,cafeTags:["読書向き","完全禁煙","長居しやすい","Wi-Fi"]},
+  {emoji:"🫖",name:"日本茶スタンド 一服",mood:["軽食・甘いもの","あっさり・ヘルシー"],dist:6,price:"1000円未満",
+   reserve:"予約不可",smoke:"完全禁煙",niche:"中堅",yum:["圧倒的美味"],owner:"適度な距離感",
+   atmos:["おしゃれ・洗練","静か・落ち着き"],people:["1人","2人"],companion:["ひとりで","好きな人"],
+   time:["カフェタイム","空きコマ"],brk:["空きコマ"],
+   point:"こだわりの日本茶と和菓子のスタンド。コンパクトだけど落ち着く。授業の合間のリセットに。",
+   cafe:true,cafeTags:["完全禁煙","静か","電源あり"]}
+];
+
+/* ---------- クイズ ---------- */
+const QUIZ = [
+  {q:"「半チャンラーメン」が名物の、昭和から続く大学前の町中華はどこ？",
+   opts:["町中華 龍王軒","トラットリア・ボーノ","本と珈琲 余白"],a:0,
+   exp:"正解は町中華 龍王軒！半チャンラーメンの破壊力に加え、深夜まで営業しているので飲んだ後の〆にも最強です。",
+   link:"町中華 龍王軒"},
+  {q:"打ち上げで大人数の食べ放題に行くならどの店が定番？",
+   opts:["純喫茶 ことり","七輪焼肉 もくもく亭","ひとり鍋 ぽかぽか亭"],a:1,
+   exp:"正解は七輪焼肉 もくもく亭！コスパのいい食べ放題コースがあり、サークルの打ち上げの王道です。予約必須なのでお早めに。",
+   link:"七輪焼肉 もくもく亭"},
+  {q:"壁一面が本棚で、私語厳禁の集中席があるブックカフェは？",
+   opts:["バーガースタンド GABU","本と珈琲 余白","タコス酒場 アミーゴ"],a:1,
+   exp:"正解は本と珈琲 余白！電源・Wi-Fi完備でレポートが捗りすぎる隠れ家。地図には載りにくい秘境カフェです。",
+   link:"本と珈琲 余白"},
+  {q:"大学の門前にあり、500円でボリューム満点。歩きながら食べられる屋台は？",
+   opts:["ケバブ屋台 イスタン","立ち寿司 まわらない","欧風カレー 琥珀"],a:0,
+   exp:"正解はケバブ屋台 イスタン！徒歩2分の門前屋台で、空きコマのおやつ感覚にぴったりです。",
+   link:"ケバブ屋台 イスタン"},
+  {q:"終電を逃した夜に、陽気に盛り上がれる避難所メキシカンは？",
+   opts:["天ぷら定食 さくさく庵","タコス酒場 アミーゴ","日本茶スタンド 一服"],a:1,
+   exp:"正解はタコス酒場 アミーゴ！深夜〜終電逃し後まで開いていて、サークルの二次会にも◎。",
+   link:"タコス酒場 アミーゴ"},
+  {q:"汗だくになりながら友達と挑戦したい、辛さ7段階の専門店は？",
+   opts:["スンドゥブ専門 火花","おでん横丁 だしの","喫茶 こもれび"],a:0,
+   exp:"正解はスンドゥブ専門 火花！ごはんおかわり自由で、友達とワイワイ辛さに挑戦するのが楽しい店です。",
+   link:"スンドゥブ専門 火花"},
+];
+const TITLES = [
+  {n:0,t:"グルメ見習い"},
+  {n:3,t:"街グルメ初段"},
+  {n:6,t:"食通アンバサダー"},
+  {n:10,t:"街グルメマスター"},
+  {n:15,t:"伝説のグルメ仙人"},
+];
+
+/* ---------- 状態管理 ---------- */
+const LS="cocoico_v1";
+let store = JSON.parse(localStorage.getItem(LS) || "null") || {
+  points:0, registered:[], quizCorrect:0, quizSeen:[]
+};
+function save(){ localStorage.setItem(LS, JSON.stringify(store)); }
+function allRestos(){ return SEED.concat(store.registered); }
+
+/* ---------- ナビゲーション ---------- */
+function go(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav.bottom button').forEach(b=>b.classList.toggle('on', b.dataset.nav===id));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(id==='strict') startChat();
+  if(id==='roulette') drawWheel();
+  if(id==='quiz') renderQuiz();
+  if(id==='cafe') renderCafe();
+  refreshStats();
+}
+function refreshStats(){
+  document.getElementById('ptDisplay').textContent = store.points;
+  document.getElementById('statRegister').textContent = store.registered.length;
+  document.getElementById('statQuiz').textContent = store.quizCorrect;
+  document.getElementById('statTitle').textContent = currentTitle().t;
+}
+function currentTitle(){
+  let cur=TITLES[0];
+  TITLES.forEach(t=>{ if(store.quizCorrect>=t.n) cur=t; });
+  return cur;
+}
+
+/* ---------- 外部リンク ---------- */
+function hpUrl(name){ return "https://www.hotpepper.jp/CSP/qsearch/?freeword="+encodeURIComponent(name); }
+function tbUrl(name){ return "https://tabelog.com/rstLst/?sk="+encodeURIComponent(name); }
+
+/* ---------- 店舗カード描画 ---------- */
+function restoCard(r, score){
+  const isNew = r.userAdded ? '<span class="badge b-new">✨ あなたの発見</span>' : '';
+  const sc = (score!=null)? `<div class="score"><b>${score}</b><small>match</small></div>` : '';
+  const moodBadges = (r.mood||[]).slice(0,2).map(m=>`<span class="badge b-mood">${m}</span>`).join('');
+  const yumBadges = (r.yum||[]).slice(0,1).map(y=>`<span class="badge b-yum">${y}</span>`).join('');
+  return `<div class="resto">
+    <div class="rtop">
+      <div class="emoji">${r.emoji||'🍽️'}</div>
+      <div style="flex:1;min-width:0;">
+        <h3>${esc(r.name)}</h3>
+        <div class="meta">📍 大学から徒歩${r.dist}分 ・ ${r.price} ・ ${r.reserve}</div>
+        <div>
+          <span class="badge b-niche">${nicheLabel(r.niche)}</span>
+          ${moodBadges}${yumBadges}${isNew}
+        </div>
+      </div>
+      ${sc}
+    </div>
+    <p class="point">💬 ${esc(r.point)}</p>
+    <div class="links">
+      <a class="l-hp" href="${hpUrl(r.name)}" target="_blank" rel="noopener">🔥 ホットペッパーで見る</a>
+      <a class="l-tb" href="${tbUrl(r.name)}" target="_blank" rel="noopener">食べログ</a>
+    </div>
+  </div>`;
+}
+function nicheLabel(n){ return {"定番":"⭐ 定番","中堅":"🏘️ 知る人ぞ知る","秘境":"🗺️ 秘境"}[n]||n; }
+function esc(s){ return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* =========================================================
+   厳選モード（チャットボットUI）
+   ========================================================= */
+const CHAT_STEPS = [
+  {key:"companion", q:"誰と行くのかな？🙂", opts:OPT.companion},
+  {key:"people",    q:"何人で行く予定？👥", opts:OPT.people},
+  {key:"time",      q:"いつ行く？時間帯を教えて🕐", opts:OPT.time},
+  {key:"price",     q:"予算はどれくらい？💰", opts:OPT.price},
+  {key:"mood",      q:"今日はどんな気分？🍴", opts:OPT.mood},
+  {key:"atmos",     q:"お店の雰囲気の希望は？✨", opts:OPT.atmos},
+  {key:"smoke",     q:"たばこは？🚭", opts:OPT.smoke},
+];
+let chatIdx=0, chatAns={};
+function startChat(){
+  chatIdx=0; chatAns={};
+  document.getElementById('chatLog').innerHTML='';
+  document.getElementById('chatResult').innerHTML='';
+  botSay("こんにちは！AIココ助だよ🤖<br>失敗できない店選び、一緒に決めよう。いくつか質問するね！");
+  setTimeout(askChat, 450);
+}
+function botSay(html){
+  const log=document.getElementById('chatLog');
+  log.insertAdjacentHTML('beforeend', `<div class="bubble bot"><div class="who">🤖 ココ助</div>${html}</div>`);
+  log.scrollIntoView({block:'end'});
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+function meSay(text){
+  const log=document.getElementById('chatLog');
+  log.insertAdjacentHTML('beforeend', `<div class="bubble me">${esc(text)}</div>`);
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+function askChat(){
+  const bar=document.getElementById('chatBar');
+  bar.style.width = (chatIdx/CHAT_STEPS.length*100)+'%';
+  if(chatIdx>=CHAT_STEPS.length){ finishChat(); return; }
+  const step=CHAT_STEPS[chatIdx];
+  botSay(step.q);
+  const box=document.getElementById('chatChoices');
+  box.innerHTML = `<div class="chips" style="margin-top:4px;">`+
+    step.opts.map(o=>`<div class="chip" onclick="answerChat('${step.key}','${o.replace(/'/g,"")}')">${o}</div>`).join('')+
+    `</div>`;
+}
+function answerChat(key,val){
+  chatAns[key]=val;
+  meSay(val);
+  document.getElementById('chatChoices').innerHTML='';
+  chatIdx++;
+  setTimeout(askChat, 350);
+}
+function finishChat(){
+  document.getElementById('chatBar').style.width='100%';
+  botSay("条件にぴったりの店を厳選したよ！この中ならハズレなしです✨");
+  const ranked = allRestos().map(r=>({r, s:scoreResto(r,chatAns)}))
+    .sort((a,b)=>b.s-a.s).slice(0,3);
+  let html='<div style="margin-top:8px;">';
+  ranked.forEach(x=> html+=restoCard(x.r, x.s));
+  html+='</div><button class="btn ghost sm" onclick="startChat()">🔄 条件を変えてやり直す</button>';
+  document.getElementById('chatResult').innerHTML=html;
+  window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+}
+function scoreResto(r, a){
+  let s=0;
+  const inc=(arr,v,pt)=>{ if(v && arr && arr.includes(v)) s+=pt; };
+  inc(r.companion, a.companion, 25);
+  inc(r.people,    a.people,    15);
+  inc(r.time,      a.time,      15);
+  inc(r.mood,      a.mood,      25);
+  inc(r.atmos,     a.atmos,     20);
+  if(a.price && r.price===a.price) s+=20;
+  if(a.smoke){
+    if(r.smoke===a.smoke) s+=15;
+    else if((a.smoke==="完全禁煙"||a.smoke==="禁煙より") && r.smoke==="完全禁煙") s+=10;
+  }
+  // 距離が近いほど微加点
+  s += Math.max(0, 10-r.dist);
+  return Math.min(99, s);
+}
+
+/* =========================================================
+   探索モード（ルーレットUI）
+   ========================================================= */
+let rouletteScope="all";
+document.getElementById('rouletteFilter').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  document.querySelectorAll('#rouletteFilter .chip').forEach(x=>x.classList.remove('sel'));
+  c.classList.add('sel'); rouletteScope=c.dataset.r; drawWheel();
+});
+function roulettePool(){
+  let pool = allRestos().filter(r=>!r.cafe);
+  if(rouletteScope!=="all") pool = pool.filter(r=>r.niche===rouletteScope);
+  if(pool.length<2) pool = allRestos().filter(r=>!r.cafe);
+  return pool.slice(0,8);
+}
+const WHEEL_COLORS=["#ff6b35","#ff9f1c","#2ec4a6","#1a9bd7","#9b5de5","#ff5d8f","#f4a259","#5fb49c"];
+let wheelAngle=0, spinning=false;
+function drawWheel(){
+  const pool=roulettePool();
+  const cv=document.getElementById('wheel'), ctx=cv.getContext('2d');
+  const N=pool.length, cx=140, cy=140, R=140;
+  ctx.clearRect(0,0,280,280);
+  for(let i=0;i<N;i++){
+    const a0=(i/N)*2*Math.PI - Math.PI/2;
+    const a1=((i+1)/N)*2*Math.PI - Math.PI/2;
+    ctx.beginPath(); ctx.moveTo(cx,cy); ctx.arc(cx,cy,R,a0,a1); ctx.closePath();
+    ctx.fillStyle=WHEEL_COLORS[i%WHEEL_COLORS.length]; ctx.fill();
+    ctx.save();
+    ctx.translate(cx,cy); ctx.rotate((a0+a1)/2);
+    ctx.fillStyle="#fff"; ctx.font="bold 13px sans-serif"; ctx.textAlign="right"; ctx.textBaseline="middle";
+    ctx.fillText(pool[i].emoji+" "+shortName(pool[i].name), R-14, 0);
+    ctx.restore();
+  }
+  cv._pool=pool;
+}
+function shortName(n){ return n.length>7? n.slice(0,7)+"…" : n; }
+function spin(){
+  if(spinning) return;
+  const cv=document.getElementById('wheel'); const pool=cv._pool||roulettePool();
+  const N=pool.length;
+  const pick=Math.floor(Math.random()*N);
+  spinning=true;
+  document.getElementById('spinBtn').disabled=true;
+  document.getElementById('rouletteResult').innerHTML='';
+  // ポインタ(上=-90°)に pick の中心が来るよう回転
+  const sliceDeg=360/N;
+  const center = pick*sliceDeg + sliceDeg/2;        // 0°基準（上start）での中心
+  const target = 360*6 - center;                    // 上に合わせる + 6周
+  wheelAngle = target;
+  cv.style.transform=`rotate(${wheelAngle}deg)`;
+  setTimeout(()=>{
+    spinning=false;
+    document.getElementById('spinBtn').disabled=false;
+    const r=pool[pick];
+    document.getElementById('rouletteResult').innerHTML=
+      `<div class="card" style="text-align:center;border:2px solid var(--accent);">
+        <div style="font-size:13px;font-weight:800;color:var(--accent);">🎉 今日のお告げはこの店！</div>
+      </div>`+restoCard(r)+
+      `<button class="btn ghost sm" onclick="spin()">🎲 もう一回まわす</button>`;
+    if(r.niche==="秘境"){ toast("🗺️ 未知の秘境に当たった！冒険しよう"); }
+    window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+  }, 4500);
+}
+
+/* =========================================================
+   店舗登録（未知店なら称賛エフェクト）
+   ========================================================= */
+function buildRegChips(){
+  fillChips('regMood', OPT.mood, true);
+  fillChips('regPrice', OPT.price, false);
+  fillChips('regNiche', OPT.niche, false);
+  // 初期選択
+  document.querySelector('#regPrice .chip').classList.add('sel');
+  document.querySelectorAll('#regNiche .chip')[2].classList.add('sel'); // 秘境を初期に
+}
+function fillChips(id, arr, multi){
+  const box=document.getElementById(id);
+  box.innerHTML=arr.map(o=>`<div class="chip" data-v="${o}">${o}</div>`).join('');
+  box.addEventListener('click',e=>{
+    const c=e.target.closest('.chip'); if(!c) return;
+    if(multi){ c.classList.toggle('sel'); }
+    else { box.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel')); c.classList.add('sel'); }
+  });
+}
+function getChips(id){ return [...document.querySelectorAll('#'+id+' .chip.sel')].map(c=>c.dataset.v); }
+function submitRegister(){
+  const name=document.getElementById('regName').value.trim();
+  const point=document.getElementById('regPoint').value.trim();
+  const mood=getChips('regMood');
+  const price=getChips('regPrice')[0]||"1000〜2000円";
+  const niche=getChips('regNiche')[0]||"中堅";
+  const dist=parseInt(document.getElementById('regDist').value,10);
+  const isCafe=document.getElementById('regCafe').checked;
+  if(!name){ toast("店名を入力してね"); return; }
+  if(!point){ toast("おすすめポイントを書いてね"); return; }
+
+  // 既存DBに無い＝誰も知らない店か判定
+  const known = allRestos().some(r=> r.name.replace(/\s/g,'')===name.replace(/\s/g,''));
+  const newStore={
+    emoji: isCafe? "☕" : "🍽️", name, mood: mood.length?mood:["和食"], dist, price,
+    reserve:"予約してもしなくてもいい", smoke: isCafe?"完全禁煙":"分煙", niche,
+    yum:["コスパ重視"], owner:"フレンドリー", atmos:[isCafe?"静か・落ち着き":"ワイワイ・ガヤガヤ"],
+    people:["1人","2人"], companion:["気の置けない友人"], time:["ランチ","ディナー"], brk:["放課後・全休"],
+    point, userAdded:true, cafe:isCafe,
+    cafeTags: isCafe? ["完全禁煙","読書向き","長居しやすい"] : []
+  };
+  store.registered.push(newStore);
+
+  let gain=10, msg;
+  if(!known){
+    gain=50;
+    msg="未登録の店を発見！";
+    celebrate("🏆", "新規開拓ありがとう！", `「${name}」はまだ誰も知らないお宝店！<br>+50ココポイント獲得 🎉<br>あなたのおかげでアプリがもっと賢くなりました。`);
+  } else {
+    msg="登録ありがとう！";
+    toast("📌 登録完了！+10ココポイント");
+  }
+  store.points += gain;
+  save(); refreshStats();
+  // フォームリセット
+  document.getElementById('regName').value='';
+  document.getElementById('regPoint').value='';
+  document.getElementById('regCafe').checked=false;
+}
+
+/* =========================================================
+   町のご飯屋クイズ
+   ========================================================= */
+let curQuiz=null;
+function renderQuiz(){
+  updateTitleBar();
+  // 未出題から優先、無ければランダム
+  let pool = QUIZ.filter((_,i)=>!store.quizSeen.includes(i));
+  if(pool.length===0){ store.quizSeen=[]; pool=QUIZ.slice(); }
+  const idx = QUIZ.indexOf(pool[Math.floor(Math.random()*pool.length)]);
+  curQuiz={idx, q:QUIZ[idx], answered:false};
+  const c=document.getElementById('quizCard');
+  c.innerHTML = `
+    <div class="qnum">Q. 街のご飯屋クイズ</div>
+    <div class="qtext">${esc(curQuiz.q.q)}</div>
+    <div class="qopts">
+      ${curQuiz.q.opts.map((o,i)=>`<button class="qopt" onclick="answerQuiz(${i})">${esc(o)}</button>`).join('')}
+    </div>`;
+}
+function answerQuiz(i){
+  if(curQuiz.answered) return;
+  curQuiz.answered=true;
+  const correct=curQuiz.q.a;
+  const btns=document.querySelectorAll('#quizCard .qopt');
+  btns.forEach((b,bi)=>{ b.disabled=true;
+    if(bi===correct) b.classList.add('correct');
+    if(bi===i && i!==correct) b.classList.add('wrong');
+  });
+  const ok=(i===correct);
+  if(!store.quizSeen.includes(curQuiz.idx)) store.quizSeen.push(curQuiz.idx);
+  const before=currentTitle().t;
+  if(ok){ store.quizCorrect++; store.points+=5; }
+  save();
+  const after=currentTitle().t;
+  const linked = allRestos().find(r=>r.name===curQuiz.q.link);
+  const c=document.getElementById('quizCard');
+  c.insertAdjacentHTML('beforeend', `
+    <div class="explain">
+      <b>${ok? "⭕ 正解！ +5ココポイント" : "❌ 残念！"}</b><br>
+      ${esc(curQuiz.q.exp)}
+      <div style="margin-top:10px;font-weight:700;color:var(--accent);">👇 次はこの店に行ってみよう！</div>
+    </div>
+    ${linked? restoCard(linked) : ''}
+    <button class="btn sm" onclick="renderQuiz()" style="margin-top:8px;">次の問題へ ▶</button>
+  `);
+  if(ok && before!==after){
+    celebrate("👑", "称号ランクアップ！", `おめでとう！新しい称号<br><b style="color:var(--accent);font-size:18px;">「${after}」</b><br>を獲得しました！`);
+  }
+  updateTitleBar(); refreshStats();
+  c.querySelector('.explain').scrollIntoView({behavior:'smooth',block:'center'});
+}
+function updateTitleBar(){
+  const cur=currentTitle();
+  const next=TITLES.find(t=>t.n>store.quizCorrect);
+  document.getElementById('quizTitle').textContent=cur.t;
+  document.getElementById('quizCorrect').textContent=store.quizCorrect;
+  document.getElementById('quizNext').textContent= next? (next.n-store.quizCorrect) : 0;
+}
+
+/* =========================================================
+   隠れ家喫茶店
+   ========================================================= */
+let cafeFilter="すべて";
+function renderCafe(){
+  const tags=["すべて","読書向き","完全禁煙","長居しやすい","静か","電源あり","Wi-Fi","レトロ"];
+  document.getElementById('cafeTags').innerHTML =
+    tags.map(t=>`<div class="chip ${t===cafeFilter?'sel':''}" onclick="setCafe('${t}')">${t==="すべて"?"☕ "+t:t}</div>`).join('');
+  let list = allRestos().filter(r=>r.cafe);
+  if(cafeFilter!=="すべて") list=list.filter(r=>(r.cafeTags||[]).includes(cafeFilter));
+  const box=document.getElementById('cafeList');
+  if(list.length===0){ box.innerHTML='<div class="empty">条件に合う喫茶店はまだありません☕<br>「登録」から隠れ家を追加してみよう。</div>'; return; }
+  box.innerHTML=list.map(r=>cafeCard(r)).join('');
+}
+function setCafe(t){ cafeFilter=t; renderCafe(); }
+function cafeCard(r){
+  const tags=(r.cafeTags||[]).map(t=>`<span class="badge b-yum">#${t}</span>`).join('');
+  return `<div class="resto">
+    <div class="rtop">
+      <div class="emoji">${r.emoji}</div>
+      <div style="flex:1;min-width:0;">
+        <h3>${esc(r.name)}</h3>
+        <div class="meta">📍 大学から徒歩${r.dist}分 ・ ${r.price}</div>
+        <div style="margin-top:4px;">${tags}${r.userAdded?'<span class="badge b-new">✨ あなたの発見</span>':''}</div>
+      </div>
+    </div>
+    <p class="point">💬 ${esc(r.point)}</p>
+    <div class="links">
+      <a class="l-hp" href="${hpUrl(r.name)}" target="_blank" rel="noopener">🔥 ホットペッパー</a>
+      <a class="l-tb" href="${tbUrl(r.name)}" target="_blank" rel="noopener">食べログ</a>
+    </div>
+  </div>`;
+}
+
+/* =========================================================
+   トースト & 称賛エフェクト（紙吹雪）
+   ========================================================= */
+let toastTimer;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'), 2600);
+}
+function celebrate(big, head, body){
+  confetti();
+  const wrap=document.getElementById('celebrate');
+  const p=document.createElement('div');
+  p.className='praise';
+  p.innerHTML=`<div class="big">${big}</div><h3>${head}</h3><p>${body}</p>
+    <button class="btn sm" onclick="this.closest('.praise').remove();document.getElementById('celebrate').classList.remove('show');">やった！</button>`;
+  document.body.appendChild(p);
+  requestAnimationFrame(()=>p.classList.add('show'));
+  setTimeout(()=>{ if(p.parentNode){ p.classList.remove('show'); setTimeout(()=>p.remove(),400);} }, 5000);
+}
+function confetti(){
+  const wrap=document.getElementById('celebrate');
+  wrap.innerHTML=''; wrap.classList.add('show');
+  const colors=["#ff6b35","#ff9f1c","#2ec4a6","#1a9bd7","#9b5de5","#ff5d8f","#ffd23f"];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div');
+    c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[i%colors.length];
+    c.style.animationDuration=(2+Math.random()*1.8)+'s';
+    c.style.animationDelay=(Math.random()*0.5)+'s';
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    wrap.appendChild(c);
+  }
+  setTimeout(()=>{ wrap.classList.remove('show'); wrap.innerHTML=''; }, 4200);
+}
+
+/* ---------- 初期化 ---------- */
+buildRegChips();
+refreshStats();
+</script>
+</body>
+</html>
